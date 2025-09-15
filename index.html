@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Sorteio – Liderança Situacional</title>
+<title>Sorteio – Liderança Situacional (Detetive + Atores)</title>
 <style>
   :root{
     --bg1:#6a11cb; --bg2:#2575fc; --glass:rgba(255,255,255,.08);
@@ -30,7 +30,7 @@
     border-radius:16px;padding:28px;display:grid;gap:20px;}
   .title{font-size:1.4rem;font-weight:700;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.4);}
 
-  .actions{display:flex;justify-content:center;gap:16px;margin-top:6px;}
+  .actions{display:flex;justify-content:center;gap:16px;margin-top:6px;flex-wrap:wrap;}
   button{
     background:linear-gradient(180deg,#fff,#e9eefc);
     border:none;border-radius:14px;padding:12px 28px;font-size:1.05rem;
@@ -47,7 +47,6 @@
   .label{font-size:1.1rem;font-weight:600;margin-bottom:8px;opacity:.9;}
   .value{font-size:1.8rem;font-weight:800;letter-spacing:.4px;text-shadow:0 3px 14px rgba(0,0,0,.5);min-height:40px;}
 
-  /* animação roleta */
   .roller{display:inline-block;perspective:900px;}
   .roller.running .slot{animation:slotSpin .12s linear infinite}
   .slot{display:inline-block;transition:transform .3s ease,opacity .3s ease;}
@@ -65,28 +64,40 @@
 <body>
   <div class="container">
     <h1>Sorteio – Liderança Situacional</h1>
-    <div class="sub">1) Sorteie o aluno (com roleta)  •  2) Sorteie ambiente & quadrante</div>
+    <div class="sub">1) Detetive • 2) Atores • 3) Ambiente & Quadrante</div>
 
     <div class="section">
-      <div class="title">Etapa 1 – Aluno</div>
+      <div class="title">Etapa 1 – Detetive</div>
       <div class="actions">
-        <button id="btnAluno">Sortear aluno</button>
-        <button id="btnReset" class="ghost">Resetar</button>
+        <button id="btnDet">Sortear Detetive</button>
       </div>
       <div class="slotWrap">
-        <div class="revealFX" id="flare1"></div>
-        <div class="label">Aluno sorteado</div>
-        <div class="roller" id="rollerAluno"><span class="slot" id="outAluno">—</span></div>
+        <div class="revealFX" id="flareDet"></div>
+        <div class="label">Detetive</div>
+        <div class="roller" id="rollerDet"><span class="slot" id="outDet">—</span></div>
       </div>
     </div>
 
     <div class="section">
-      <div class="title">Etapa 2 – Ambiente & Quadrante</div>
+      <div class="title">Etapa 2 – Atores</div>
       <div class="actions">
-        <button id="btnRevelar" disabled>Sortear ambiente e quadrante</button>
+        <button id="btnAtores" disabled>Sortear 2 Atores</button>
       </div>
       <div class="slotWrap">
-        <div class="revealFX" id="flare2"></div>
+        <div class="revealFX" id="flareAtores"></div>
+        <div class="label">Atores escolhidos</div>
+        <div class="roller" id="rollerAtores"><span class="slot" id="outAtores">—</span></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="title">Etapa 3 – Ambiente & Quadrante</div>
+      <div class="actions">
+        <button id="btnRevelar" disabled>Sortear Ambiente e Quadrante</button>
+        <button id="btnReset" class="ghost">Resetar</button>
+      </div>
+      <div class="slotWrap">
+        <div class="revealFX" id="flareFinal"></div>
         <div class="label">Ambiente</div>
         <div class="roller" id="rollerAmbiente"><span class="slot" id="outAmbiente">—</span></div>
         <div class="label" style="margin-top:20px;">Quadrante</div>
@@ -100,26 +111,49 @@ const alunos=["Fernanda","Kenzo","Thayna","Maria Luiza","Julia","Francisco","Pie
 const ambientes=["Reunião de Weekly","Baia do Escritório","Happy Hour da equipe","Sala de Treinamento","Reunião de Crise","Café da Manhã Corporativo","Corredor da Empresa","Entrevista de Feedback","Evento de Confraternização","Chamada de Vídeo Remota","Planejamento de Projeto","Apresentação para Diretores","Daily no Slack","Onboarding de Novato","Retrospectiva do Sprint"];
 const quadrantes=["Q1 – Comandante (Alta atitude, Baixo preparo)","Q2 – Treinador (Baixa atitude, Baixo preparo)","Q3 – Orientador (Baixa atitude, Alto preparo)","Q4 – Desafiador (Alta atitude, Alto preparo)"];
 const $=s=>document.querySelector(s);
-const outAluno=$('#outAluno'),outAmbiente=$('#outAmbiente'),outQuadrante=$('#outQuadrante');
-const rollerAluno=$('#rollerAluno'),rollerAmb=$('#rollerAmbiente'),rollerQuad=$('#rollerQuadrante');
-const btnAluno=$('#btnAluno'),btnRevelar=$('#btnRevelar'),btnReset=$('#btnReset');
-const flare1=$('#flare1'),flare2=$('#flare2');
+const outDet=$('#outDet'),outAtores=$('#outAtores'),outAmbiente=$('#outAmbiente'),outQuadrante=$('#outQuadrante');
+const rollerDet=$('#rollerDet'),rollerAtores=$('#rollerAtores'),rollerAmb=$('#rollerAmbiente'),rollerQuad=$('#rollerQuadrante');
+const btnDet=$('#btnDet'),btnAtores=$('#btnAtores'),btnRevelar=$('#btnRevelar'),btnReset=$('#btnReset');
+const flareDet=$('#flareDet'),flareAtores=$('#flareAtores'),flareFinal=$('#flareFinal');
 
 function rand(a){return a[Math.floor(Math.random()*a.length)]}
 function cycleText(el,list,ms=90){return setInterval(()=>el.textContent=rand(list),ms)}
-function pulseReveal(flare,el){flare.classList.remove('active');void flare.offsetWidth;flare.classList.add('active');el.style.transform='scale(1.05)';setTimeout(()=>el.style.transform='scale(1)',180);confettiBurst(100);}
-function confettiBurst(n=80){for(let i=0;i<n;i++){const c=document.createElement('span');c.className='confetti';c.style.left=(Math.random()*100)+'vw';c.style.background=['#ffd166','#06d6a0','#118ab2','#ef476f','#8338ec','#ffbe0b'][Math.floor(Math.random()*6)];c.style.width=(6+Math.random()*9)+'px';c.style.height=(8+Math.random()*9)+'px';const d=1200+Math.random()*1500;c.style.animationDuration=d+'ms';document.body.appendChild(c);setTimeout(()=>c.remove(),d+300);}}
+function pulseReveal(flare,el){flare.classList.remove('active');void flare.offsetWidth;flare.classList.add('active');el.style.transform='scale(1.05)';setTimeout(()=>el.style.transform='scale(1)',180);confettiBurst(80);}
+function confettiBurst(n=60){for(let i=0;i<n;i++){const c=document.createElement('span');c.className='confetti';c.style.left=(Math.random()*100)+'vw';c.style.background=['#ffd166','#06d6a0','#118ab2','#ef476f','#8338ec','#ffbe0b'][Math.floor(Math.random()*6)];c.style.width=(6+Math.random()*9)+'px';c.style.height=(8+Math.random()*9)+'px';const d=1200+Math.random()*1500;c.style.animationDuration=d+'ms';document.body.appendChild(c);setTimeout(()=>c.remove(),d+300);}}
 
-btnAluno.addEventListener('click',()=>{
-  rollerAluno.classList.add('running');
-  const timer=cycleText(outAluno,alunos,80);
+let detetive=null;
+
+btnDet.addEventListener('click',()=>{
+  rollerDet.classList.add('running');
+  const t=cycleText(outDet,alunos,80);
   setTimeout(()=>{
-    clearInterval(timer);
-    rollerAluno.classList.remove('running');
-    outAluno.textContent=rand(alunos);
+    clearInterval(t);
+    rollerDet.classList.remove('running');
+    detetive=rand(alunos);
+    outDet.textContent=detetive;
+    pulseReveal(flareDet,outDet);
+    btnAtores.disabled=false;
+    btnDet.textContent='Sortear Detetive de novo';
+  },1800);
+});
+
+btnAtores.addEventListener('click',()=>{
+  if(!detetive) return;
+  const atoresPossiveis=alunos.filter(a=>a!==detetive);
+  rollerAtores.classList.add('running');
+  const t=cycleText(outAtores,atoresPossiveis,80);
+  setTimeout(()=>{
+    clearInterval(t);
+    rollerAtores.classList.remove('running');
+    const escolhidos=[];
+    while(escolhidos.length<2){
+      const p=rand(atoresPossiveis);
+      if(!escolhidos.includes(p)) escolhidos.push(p);
+    }
+    outAtores.textContent=escolhidos.join(' e ');
+    pulseReveal(flareAtores,outAtores);
     btnRevelar.disabled=false;
-    btnAluno.textContent='Sortear aluno de novo';
-    pulseReveal(flare1,outAluno);
+    btnAtores.textContent='Sortear Atores de novo';
   },1800);
 });
 
@@ -134,16 +168,17 @@ btnRevelar.addEventListener('click',()=>{
     rollerQuad.classList.remove('running');
     outAmbiente.textContent=rand(ambientes);
     outQuadrante.textContent=rand(quadrantes);
-    pulseReveal(flare2,outAmbiente);
-    pulseReveal(flare2,outQuadrante);
+    pulseReveal(flareFinal,outAmbiente);
+    pulseReveal(flareFinal,outQuadrante);
     btnRevelar.textContent='Sortear de novo';
   },2000);
 });
 
 btnReset.addEventListener('click',()=>{
-  outAluno.textContent='—';outAmbiente.textContent='—';outQuadrante.textContent='—';
-  btnAluno.textContent='Sortear aluno';btnRevelar.textContent='Sortear ambiente e quadrante';
-  btnRevelar.disabled=true;
+  detetive=null;
+  outDet.textContent='—';outAtores.textContent='—';outAmbiente.textContent='—';outQuadrante.textContent='—';
+  btnDet.textContent='Sortear Detetive';btnAtores.textContent='Sortear 2 Atores';btnRevelar.textContent='Sortear Ambiente e Quadrante';
+  btnAtores.disabled=true;btnRevelar.disabled=true;
 });
 </script>
 </body>
